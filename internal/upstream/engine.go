@@ -264,7 +264,7 @@ func sdkError(err error) error {
 	}
 	return ErrUpstream
 }
-func (c *Client) runSDK(ctx context.Context, credential accounts.Credential, body []byte, headers http.Header, opts exec.Options) (*http.Response, error) {
+func (c *Client) runSDK(ctx context.Context, credential accounts.Credential, body []byte, headers http.Header, opts exec.Options, images *inlineImages) (*http.Response, error) {
 	ctx = credentialContext(ctx, credential)
 	// Check before protocol dispatch so a Responses channel cannot turn compaction into generation.
 	if opts.Alt == "responses/compact" && credential.Kind() != "codex" {
@@ -295,6 +295,13 @@ func (c *Client) runSDK(ctx context.Context, credential accounts.Credential, bod
 	}
 	version := c.codexVersion()
 	transport := c.executionTransport(credential, headers, body)
+	if images != nil && len(images.values) > 0 {
+		transport.images = images
+		transport.maxRequestBytes = c.MaxRequestBody()
+		// ExecuteStream returns after the Codex POST. Its context can outlive
+		// that upload, so it must not retain references to the image buffers.
+		defer clear(images.values)
+	}
 	transport.validateGeminiStream = credential.Kind() == "antigravity" && (opts.SourceFormat == translator.FormatClaude || opts.SourceFormat == translator.FormatGemini)
 	if !opts.Stream {
 		transport.maxResponseBytes = MaxBody
@@ -410,6 +417,8 @@ func (b *cancelBody) Close() error { b.cancel(); return b.ReadCloser.Close() }
 
 // The SDK may discard Retry-After when converting HTTP failures to errors. Keep the header at the transport boundary.
 type engineTransport struct {
+	images               *inlineImages
+	maxRequestBytes      int64
 	validateGeminiStream bool
 	maxResponseBytes     int64
 	codexVersion         string
@@ -436,6 +445,13 @@ func (t *engineTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 		// Apply the durable policy after the pinned SDK's obsolete headers, without mutating its request.
 		r = r.Clone(r.Context())
 		applyGrokVersion(r.Header, t.grokVersion)
+	}
+	if t.images != nil {
+		restored, err := t.images.restore(r, t.maxRequestBytes)
+		if err != nil {
+			return nil, err
+		}
+		r = restored
 	}
 	response, err := t.base.RoundTrip(r)
 	if err != nil {
