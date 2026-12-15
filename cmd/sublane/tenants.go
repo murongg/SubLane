@@ -69,6 +69,7 @@ func (r *tenantRegistry) AllowanceAlerts(ctx context.Context, id int64) ([]alert
 const runtimeIdleTimeout = 5 * time.Minute
 
 type tenantRegistry struct {
+	bodyBudget        server.BodyBudget
 	metrics           *metrics.Collector
 	mu                sync.Mutex
 	runtimes          map[int64]*tenantRuntime
@@ -155,7 +156,8 @@ func (r *tenantRegistry) acquire(id int64) *tenantRuntime {
 		dataDir, codexVersions, grokVersions, claudeVersions = r.dataDir, r.versions, r.grokVersions, r.claudeVersions
 	}
 	handler := server.New(server.Options{
-		DataDir: dataDir, CredentialsKeyFile: r.keyFile, Assets: r.assets, Version: r.version, StartedAt: r.started,
+		BodyBudget: &r.bodyBudget,
+		DataDir:    dataDir, CredentialsKeyFile: r.keyFile, Assets: r.assets, Version: r.version, StartedAt: r.started,
 		Ping: r.db.PingContext, Audit: audit.NewForTenant(r.db, id), Auth: r.auth,
 		Alerts:  r.alerts,
 		Content: rules,

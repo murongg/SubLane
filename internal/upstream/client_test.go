@@ -312,3 +312,56 @@ func TestConfiguredCodexVersionReachesSDKForwarding(t *testing.T) {
 	}
 	value.Body.Close()
 }
+
+func TestStreamTranslationRetainsOnlyMetadata(t *testing.T) {
+	client := NewWithTransport(usageTransport(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader("data: {\"type\":\"response.completed\",\"response\":{\"id\":\"synthetic\",\"output\":[]}}\n\n"))}, nil
+	}))
+	defer client.Close()
+	ctx := t.Context()
+	credential := accounts.Credential{AccountID: "synthetic", AccessToken: "synthetic"}
+	image := strings.Repeat("A", 256<<10)
+	for _, chat := range []bool{false, true} {
+		var stream *Stream
+		var err error
+		if chat {
+			stream, err = client.Chat(ctx, credential, []byte(`{"model":"synthetic-model","messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":"data:image/png;base64,`+image+`"}}]}]}`), nil)
+		} else {
+			stream, err = client.Responses(ctx, credential, []byte(`{"model":"synthetic-model","input":[{"role":"user","content":[{"type":"input_image","image_url":"data:image/png;base64,`+image+`"}]}]}`), nil, false)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if size := cap(stream.translation); size > 1024 {
+			t.Errorf("chat=%t: translation retains %d bytes for an image-only input", chat, size)
+		}
+		if !chat {
+			chunks := stream.Translate(ctx, []byte(`{"type":"response.created","response":{}}`))
+			if len(chunks) != 1 || !strings.Contains(string(chunks[0]), "synthetic-model") {
+				t.Error("missing model in response.created")
+			}
+		}
+		if _, err := io.Copy(io.Discard, stream.Body); err != nil {
+			t.Fatal(err)
+		}
+		stream.Body.Close()
+	}
+}
+
+func TestChatRestoresNamesFromToolHistory(t *testing.T) {
+	client := NewWithTransport(usageTransport(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader("data: {\"type\":\"response.completed\",\"response\":{\"id\":\"synthetic\",\"output\":[]}}\n\n"))}, nil
+	}))
+	defer client.Close()
+	name := "mcp__" + strings.Repeat("synthetic", 8) + "__lookup"
+	raw := []byte(`{"model":"synthetic-model","messages":[{"role":"assistant","tool_calls":[{"id":"call_test","type":"function","function":{"name":"` + name + `","arguments":"{}"}}]},{"role":"tool","tool_call_id":"call_test","content":"synthetic"}]}`)
+	stream, err := client.Chat(t.Context(), accounts.Credential{AccountID: "synthetic", AccessToken: "synthetic"}, raw, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Body.Close()
+	event := []byte(`{"type":"response.completed","response":{"id":"resp_test","output":[{"type":"function_call","call_id":"call_test","name":"mcp__lookup","arguments":"{}"}]}}`)
+	if !strings.Contains(string(stream.Complete(t.Context(), event)), name) {
+		t.Fatal("lost original tool name from history")
+	}
+}
