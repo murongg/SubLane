@@ -373,7 +373,7 @@ it.each([
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Add account' }))
     const choices = screen.getByRole('group', { name: 'Service provider' })
-    expect(within(choices).getAllByRole('button')).toHaveLength(4)
+    expect(within(choices).getAllByRole('button')).toHaveLength(5)
     for (const button of within(choices).getAllByRole('button')) {
       expect((button as HTMLButtonElement).disabled).toBe(false)
     }
