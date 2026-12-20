@@ -31,6 +31,7 @@ import {
 } from './ui/Dialog'
 
 type Props = {
+  ultraEnabled: boolean
   account?: Account
   onClose: () => void
   onCreated: () => Promise<void>
@@ -38,15 +39,20 @@ type Props = {
 }
 
 export function ConnectAccount({
+  ultraEnabled,
   account,
   onClose,
   onCreated,
   restoreFocus,
 }: Props) {
   const { t } = useTranslation()
+  const choices = providers.filter(
+    (id) => id !== 'google-ultra' || ultraEnabled,
+  )
   const [provider, setProvider] = useState<Provider>(
     account?.provider ?? 'codex',
   )
+  const canImport = provider !== 'copilot' && provider !== 'google-ultra'
   const [method, setMethod] = useState<'oauth' | 'import'>('oauth')
   const [name, setName] = useState(account?.name ?? '')
   const [proxyID, setProxyID] = useState(account?.proxy_id ?? '')
@@ -247,7 +253,7 @@ export function ConnectAccount({
               aria-labelledby="provider-label"
               className="grid grid-cols-2 gap-2 sm:grid-cols-3"
             >
-              {providers.map((id) => (
+              {choices.map((id) => (
                 <Button
                   key={id}
                   type="button"
@@ -259,7 +265,8 @@ export function ConnectAccount({
                   onClick={() => {
                     if (provider === id) return
                     setProvider(id)
-                    if (id === 'copilot') setMethod('oauth')
+                    if (id === 'copilot' || id === 'google-ultra')
+                      setMethod('oauth')
                     setAuthJSON('')
                     setCallback('')
                     setError(null)
@@ -318,7 +325,7 @@ export function ConnectAccount({
               </p>
             </div>
           )}
-          {!begin.data && provider !== 'copilot' && (
+          {!begin.data && canImport && (
             <div
               role="group"
               aria-label={t('connectionMethod')}

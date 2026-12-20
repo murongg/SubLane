@@ -20,6 +20,8 @@ const claudeClientID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
 
 func RedirectURI(provider string) string {
 	switch provider {
+	case "google-ultra":
+		return "http://127.0.0.1:8787/oauth2callback"
 	case "claude":
 		return "http://localhost:54545/callback"
 	case "antigravity":
@@ -32,7 +34,7 @@ func (c *Client) AuthorizationURLFor(provider, state, challenge string) (string,
 	if provider == "codex" {
 		return c.AuthorizationURL(state, challenge), nil
 	}
-	if !accounts.ValidProvider(provider) || provider == "xai" || provider == "copilot" {
+	if provider != "claude" && provider != "antigravity" {
 		return "", ErrInput
 	}
 	values := url.Values{"state": {state}, "redirect_uri": {RedirectURI(provider)}, "response_type": {"code"}}
@@ -55,6 +57,9 @@ func (c *Client) ExchangeFor(ctx context.Context, provider, code, state, verifie
 	return c.providerTokens(ctx, provider, code, state, verifier, accounts.Credential{Provider: provider})
 }
 func (c *Client) providerTokens(ctx context.Context, provider, code, state, verifier string, old accounts.Credential) (accounts.Credential, error) {
+	if provider == "google-ultra" && code == "" {
+		return c.refreshUltra(ctx, old)
+	}
 	if provider == "copilot" {
 		if code != "" || old.RefreshToken == "" {
 			return accounts.Credential{}, ErrInput

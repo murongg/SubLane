@@ -138,6 +138,9 @@ func (r *tenantRegistry) acquire(id int64) *tenantRuntime {
 		r.enrollmentLimiter = server.NewLoginLimiter()
 	}
 	accountService := accounts.NewForTenant(r.db, r.vault, id)
+	if r.provider != nil && r.provider.UltraEnabled() {
+		accountService.EnableUltra()
+	}
 	policy := r.gatewayPolicy
 	if policy.Capacity == 0 {
 		policy = gateway.DefaultPolicy()

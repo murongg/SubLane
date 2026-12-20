@@ -51,13 +51,14 @@ type Account struct {
 }
 
 type Service struct {
-	db        *sql.DB
-	queries   *db.Queries
-	vault     *vault.Vault
-	tenantID  int64
-	now       func() time.Time
-	codexOnly bool
-	refreshes map[string]refreshState
+	db           *sql.DB
+	queries      *db.Queries
+	vault        *vault.Vault
+	tenantID     int64
+	now          func() time.Time
+	codexOnly    bool
+	ultraEnabled bool
+	refreshes    map[string]refreshState
 	// Refresh and administrator mutations share one owner; no model stream holds this lock.
 	mu sync.Mutex
 }
@@ -65,7 +66,13 @@ type Service struct {
 // RestrictToCodex is set during runtime construction, before the service handles requests.
 func (s *Service) RestrictToCodex() { s.codexOnly = true }
 
+// EnableUltra is set at startup only when the complete OAuth client is available.
+func (s *Service) EnableUltra() { s.ultraEnabled = true }
+
 func (s *Service) ProviderEnabled(provider string) bool {
+	if provider == "google-ultra" && !s.ultraEnabled {
+		return false
+	}
 	return !s.codexOnly || provider == "codex"
 }
 

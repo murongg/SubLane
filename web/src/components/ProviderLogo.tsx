@@ -1,3 +1,4 @@
+import gemini from '@/assets/channels/gemini-color.svg'
 import codex from '@/assets/providers/codex.svg'
 import claude from '@/assets/providers/claude.svg'
 import antigravity from '@/assets/providers/antigravity.svg'
@@ -9,6 +10,7 @@ const logos: Record<Exclude<Provider, 'xai' | 'copilot' | 'openai'>, string> = {
   codex,
   claude,
   antigravity,
+  'google-ultra': gemini,
 }
 
 export function ProviderLogo({
