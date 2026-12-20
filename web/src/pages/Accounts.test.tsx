@@ -335,6 +335,12 @@ it('searches network proxies when connecting an account and submits the selected
 })
 
 it.each([
+  [
+    'google-ultra',
+    'Google AI Ultra',
+    'accounts.google.com',
+    'http://127.0.0.1:8787/oauth2callback',
+  ],
   ['codex', 'Codex', 'auth.openai.com', 'http://localhost:1455/auth/callback'],
   ['claude', 'Claude', 'claude.ai', 'http://localhost:54545/callback'],
   [
@@ -365,7 +371,12 @@ it.each([
             ),
           )
         }
-        return Promise.resolve(response({ accounts: [] }))
+        return Promise.resolve(
+          response({
+            accounts: [],
+            google_ultra_enabled: provider === 'google-ultra',
+          }),
+        )
       })
     vi.stubGlobal('fetch', fetch)
     open()
@@ -373,7 +384,9 @@ it.each([
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Add account' }))
     const choices = screen.getByRole('group', { name: 'Service provider' })
-    expect(within(choices).getAllByRole('button')).toHaveLength(5)
+    expect(within(choices).getAllByRole('button')).toHaveLength(
+      provider === 'google-ultra' ? 6 : 5,
+    )
     for (const button of within(choices).getAllByRole('button')) {
       expect((button as HTMLButtonElement).disabled).toBe(false)
     }
@@ -913,4 +926,31 @@ it('loads and displays the Grok subscription allowance on its account card', asy
   await screen.findByText('Synthetic Grok')
   await screen.findByText('62.5% remaining')
   expect(screen.getByText('7-day limit')).toBeTruthy()
+})
+
+it('keeps existing Ultra subscriptions visible when authorization is disabled', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/auth/state')
+        return Promise.resolve(response(authenticated))
+      return Promise.resolve(
+        response({
+          accounts: [{ ...account, provider: 'google-ultra', status: 'ready' }],
+        }),
+      )
+    }),
+  )
+  open()
+  const user = userEvent.setup()
+  await user.click(
+    await screen.findByRole('button', {
+      name: 'Actions for Test subscription',
+    }),
+  )
+  expect(
+    screen
+      .getByRole('menuitem', { name: 'Reauthorize' })
+      .getAttribute('aria-disabled'),
+  ).toBe('true')
 })

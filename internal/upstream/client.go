@@ -41,6 +41,7 @@ var (
 )
 
 type Client struct {
+	ultra             UltraOptions
 	engineOnce        sync.Once
 	lifecycleMu       sync.Mutex
 	closed            bool
@@ -57,6 +58,7 @@ type Client struct {
 }
 
 type Options struct {
+	GoogleUltra            UltraOptions
 	Transport              http.RoundTripper
 	Version                func() string
 	GrokVersion            func() string
@@ -114,6 +116,7 @@ func NewWithOptions(opts Options) *Client {
 		inferenceTransport = inference
 	}
 	return &Client{
+		ultra: opts.GoogleUltra,
 		http: &http.Client{
 			Transport:     &proxyTransport{base: transport},
 			CheckRedirect: func(r *http.Request, via []*http.Request) error { return http.ErrUseLastResponse },

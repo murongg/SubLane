@@ -56,6 +56,9 @@ func (c *Client) providerModels(ctx context.Context, credential accounts.Credent
 	if credential.Kind() == "openai" {
 		return c.channelModels(ctx, credential)
 	}
+	if credential.Kind() == "google-ultra" {
+		return c.ultraModels()
+	}
 	if credential.Kind() == "copilot" {
 		return c.copilotModels(ctx, credential)
 	}

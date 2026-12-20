@@ -82,6 +82,7 @@ func (c *Client) startEngine(parent context.Context, claudeVersions ...string) (
 	cfg := &sdkconfig.Config{Host: "127.0.0.1", Port: port, AuthDir: dir, RemoteManagement: sdkconfig.RemoteManagement{DisableControlPanel: true, DisableAutoUpdatePanel: true}}
 	// The SDK defaults to a process-wide disk cache, shared across executor bootstraps.
 	cfg.KVStore.Disabled = true
+	c.ultra.configure(cfg)
 	claudeVersion := DefaultClaudeVersion
 	if len(claudeVersions) != 0 {
 		claudeVersion = claudeVersions[0]
@@ -202,6 +203,10 @@ func sdkAuth(c accounts.Credential) *core.Auth {
 	}
 	metadata := map[string]any{}
 	for key, value := range c.Metadata {
+		// The device key belongs only to the explicit account refresh path.
+		if key == "dpop" {
+			continue
+		}
 		var v any
 		if json.Unmarshal(value, &v) == nil {
 			metadata[key] = v

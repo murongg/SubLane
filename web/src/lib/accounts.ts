@@ -7,6 +7,7 @@ export const subscriptionProviders = [
   'antigravity',
   'xai',
   'copilot',
+  'google-ultra',
 ] as const
 export type SubscriptionProvider = (typeof subscriptionProviders)[number]
 export const providers = [
@@ -15,6 +16,7 @@ export const providers = [
   'antigravity',
   'xai',
   'copilot',
+  'google-ultra',
   'openai',
 ] as const
 export type Provider = (typeof providers)[number]
@@ -22,11 +24,13 @@ export const providerLabels: Record<Provider, string> = {
   openai: 'OpenAI API',
   xai: 'Grok',
   copilot: 'GitHub Copilot',
+  'google-ultra': 'Google AI Ultra',
   codex: 'Codex',
   claude: 'Claude',
   antigravity: 'Antigravity (Gemini)',
 }
 export const callbackURLs: Partial<Record<Provider, string>> = {
+  'google-ultra': 'http://127.0.0.1:8787/oauth2callback',
   codex: 'http://localhost:1455/auth/callback',
   claude: 'http://localhost:54545/callback',
   antigravity: 'http://localhost:51121/oauth-callback',
@@ -49,7 +53,10 @@ export const accountSchema = z.object({
   updated_at: z.number().int().nonnegative(),
 })
 export type Account = z.infer<typeof accountSchema>
-const pageSchema = z.object({ accounts: z.array(accountSchema).max(100) })
+const pageSchema = z.object({
+  google_ultra_enabled: z.boolean().optional(),
+  accounts: z.array(accountSchema).max(100),
+})
 const authorizationSchema = z.object({
   url: z.url().refine((value) => {
     const url = new URL(value)
