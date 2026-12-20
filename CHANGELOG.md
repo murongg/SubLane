@@ -2,6 +2,17 @@
 
 All notable changes are documented here in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.22.0] - 2026-12-20
+
+### Added
+
+- Support GitHub Copilot subscriptions (#169)
+- Support Google AI Ultra subscriptions (#170)
+
+### Changed
+
+- Upgrade CLIProxyAPI to v8.1.32 (#168)
+
 ## [0.21.0] - 2026-12-15
 
 ### Added
@@ -381,6 +392,7 @@ All notable changes are documented here in [Keep a Changelog](https://keepachang
 - Distinguish remaining quota with status colors
 - Restore version-gated model discovery
 
+[0.22.0]: https://github.com/murongg/SubLane/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/murongg/SubLane/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/murongg/SubLane/compare/v0.19.2...v0.20.0
 [0.19.2]: https://github.com/murongg/SubLane/compare/v0.19.1...v0.19.2
