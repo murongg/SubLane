@@ -130,8 +130,10 @@ func TestSDKTranslationAndUpstreamHeaderIsolation(t *testing.T) {
 		if body["stream"] != true || body["store"] != false || body["model"] != "synthetic-model" {
 			t.Error("SDK translation missing")
 		}
-		if _, ok := body["max_output_tokens"]; ok {
-			t.Error("unsupported field forwarded")
+		for _, key := range []string{"max_output_tokens", "max_completion_tokens", "max_tokens"} {
+			if _, ok := body[key]; ok {
+				t.Errorf("unexpected Codex output limit %q", key)
+			}
 		}
 		if _, ok := body["previous_response_id"]; ok {
 			t.Error("unsupported continuation forwarded")
@@ -141,6 +143,7 @@ func TestSDKTranslationAndUpstreamHeaderIsolation(t *testing.T) {
 	}))
 	defer upstream.Close()
 	client := New()
+	defer client.Close()
 	client.baseURL = upstream.URL
 	credential := accounts.Credential{AccessToken: "synthetic-upstream", AccountID: "upstream-test"}
 	headers := http.Header{"Authorization": {"Bearer synthetic-member-key"}, "Cookie": {"synthetic-cookie"}, "X-Untrusted": {"synthetic"}}
@@ -152,6 +155,11 @@ func TestSDKTranslationAndUpstreamHeaderIsolation(t *testing.T) {
 	if response.StatusCode != 200 {
 		t.Fatal("forwarding failed")
 	}
+	chat, err := client.Chat(t.Context(), credential, []byte(`{"model":"synthetic-model","messages":[{"role":"user","content":"synthetic"}],"max_completion_tokens":50}`), headers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	chat.Body.Close()
 	models, err := client.Models(context.Background(), credential)
 	if err != nil || len(models) != 1 || models[0].ID != "synthetic-model" {
 		t.Fatal("models not discovered", err)

@@ -44,7 +44,7 @@ func (c *Client) AuthorizationURLFor(provider, state, challenge string) (string,
 		values.Set("code_challenge", challenge)
 		values.Set("code_challenge_method", "S256")
 	} else {
-		return sdkauth.BuildAntigravityAuthURL(state, RedirectURI(provider)), nil
+		return sdkauth.BuildAntigravityAuthURLWithPKCE(state, RedirectURI(provider), challenge), nil
 	}
 	return endpoint + "?" + values.Encode(), nil
 }
@@ -62,7 +62,7 @@ func (c *Client) providerTokens(ctx context.Context, provider, code, state, veri
 		return c.grokTokens(ctx, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {old.RefreshToken}}, old)
 	}
 	if provider == "antigravity" {
-		return c.antigravityTokens(ctx, code, old)
+		return c.antigravityTokens(ctx, code, verifier, old)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()

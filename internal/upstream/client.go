@@ -349,8 +349,11 @@ func (c *Client) execute(ctx context.Context, credential accounts.Credential, ra
 		return nil, ErrInput
 	}
 	body["model"], _ = json.Marshal(model)
-	if credential.Kind() == "openai" || credential.Kind() == "claude" && adaptiveClaudeModel(model) {
-		// The intermediate Codex translator drops output limits; API and Claude limits must survive that hop.
+	if credential.Kind() == "codex" {
+		// The SDK now maps both Chat and Responses limits to this field. Keep Codex requests uncapped as before.
+		delete(body, "max_output_tokens")
+	} else if credential.Kind() == "openai" || credential.Kind() == "claude" && adaptiveClaudeModel(model) {
+		// Validate the original limit before the translator's numeric conversions can mask invalid input.
 		keys := []string{"max_output_tokens", "max_completion_tokens", "max_tokens"}
 		for _, key := range keys {
 			if value, ok := input[key]; ok && string(value) != "null" {

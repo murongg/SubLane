@@ -80,6 +80,8 @@ func (c *Client) startEngine(parent context.Context, claudeVersions ...string) (
 	port := reservation.Addr().(*net.TCPAddr).Port
 	reservation.Close()
 	cfg := &sdkconfig.Config{Host: "127.0.0.1", Port: port, AuthDir: dir, RemoteManagement: sdkconfig.RemoteManagement{DisableControlPanel: true, DisableAutoUpdatePanel: true}}
+	// The SDK defaults to a process-wide disk cache, shared across executor bootstraps.
+	cfg.KVStore.Disabled = true
 	claudeVersion := DefaultClaudeVersion
 	if len(claudeVersions) != 0 {
 		claudeVersion = claudeVersions[0]
