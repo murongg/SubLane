@@ -6,6 +6,7 @@ export const subscriptionProviders = [
   'claude',
   'antigravity',
   'xai',
+  'copilot',
 ] as const
 export type SubscriptionProvider = (typeof subscriptionProviders)[number]
 export const providers = [
@@ -13,12 +14,14 @@ export const providers = [
   'claude',
   'antigravity',
   'xai',
+  'copilot',
   'openai',
 ] as const
 export type Provider = (typeof providers)[number]
 export const providerLabels: Record<Provider, string> = {
   openai: 'OpenAI API',
   xai: 'Grok',
+  copilot: 'GitHub Copilot',
   codex: 'Codex',
   claude: 'Claude',
   antigravity: 'Antigravity (Gemini)',
@@ -56,6 +59,7 @@ const authorizationSchema = z.object({
         'auth.openai.com',
         'claude.ai',
         'accounts.google.com',
+        'github.com',
         'auth.x.ai',
         'accounts.x.ai',
         'x.ai',

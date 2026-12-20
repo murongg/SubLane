@@ -108,7 +108,7 @@ func (f *Flow) BeginProviderWithProxy(ctx context.Context, provider, session, na
 	if err := f.reserve(state, entry); err != nil {
 		return Authorization{}, err
 	}
-	if provider == "xai" {
+	if provider == "xai" || provider == "copilot" {
 		return f.beginDevice(ctx, session, state, entry)
 	}
 	challenge := sha256.Sum256([]byte(verifier))
@@ -145,7 +145,7 @@ func (f *Flow) Finish(ctx context.Context, session, state, callback string) (acc
 		f.mu.Unlock()
 		return accounts.Account{}, accounts.ErrProviderDisabled
 	}
-	if entry.provider == "xai" {
+	if entry.provider == "xai" || entry.provider == "copilot" {
 		f.mu.Unlock()
 		return accounts.Account{}, ErrCallback
 	}

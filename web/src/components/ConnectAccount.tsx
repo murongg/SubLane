@@ -227,12 +227,13 @@ export function ConnectAccount({
           <DialogDescription>
             {t(
               method === 'oauth'
-                ? provider === 'xai'
+                ? provider === 'xai' || provider === 'copilot'
                   ? 'deviceAuthorizationInstructions'
                   : 'authorizationInstructions'
                 : provider === 'codex'
                   ? 'accountImportDescription'
                   : 'providerImportDescription',
+              { provider: providerLabels[provider] },
             )}
           </DialogDescription>
         </DialogHeader>
@@ -244,7 +245,7 @@ export function ConnectAccount({
             <div
               role="group"
               aria-labelledby="provider-label"
-              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3"
             >
               {providers.map((id) => (
                 <Button
@@ -258,6 +259,7 @@ export function ConnectAccount({
                   onClick={() => {
                     if (provider === id) return
                     setProvider(id)
+                    if (id === 'copilot') setMethod('oauth')
                     setAuthJSON('')
                     setCallback('')
                     setError(null)
@@ -266,7 +268,7 @@ export function ConnectAccount({
                   }}
                 >
                   <ProviderLogo provider={id} />
-                  <span className="text-xs leading-5">
+                  <span className="whitespace-normal text-xs leading-5">
                     {id === 'antigravity' ? 'Antigravity' : providerLabels[id]}
                   </span>
                   {provider === id && (
@@ -316,7 +318,7 @@ export function ConnectAccount({
               </p>
             </div>
           )}
-          {!begin.data && (
+          {!begin.data && provider !== 'copilot' && (
             <div
               role="group"
               aria-label={t('connectionMethod')}

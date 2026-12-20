@@ -346,6 +346,11 @@ func (c *Client) runSDK(ctx context.Context, credential accounts.Credential, bod
 	}
 	opts.Headers, opts.OriginalRequest = clean, body
 	req := exec.Request{Model: request.Model, Payload: body}
+	if provider == "copilot" {
+		if err := c.prepareCopilot(ctx, credential, auth, &req); err != nil {
+			return nil, err
+		}
+	}
 	if !opts.Stream {
 		result, err := executor.Execute(ctx, auth, req, opts)
 		if err != nil {
