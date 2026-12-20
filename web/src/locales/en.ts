@@ -1179,7 +1179,7 @@ export const en = {
     'After signing in, the localhost page may not load. Copy its complete address from the browser address bar and paste it here.',
   completeAuthorization: 'Complete authorization',
   deviceAuthorizationInstructions:
-    'Open the Grok authorization page and approve the device code. This window will connect your account automatically.',
+    'Open the {{provider}} authorization page and approve the device code. This window will connect your account automatically.',
   deviceCode: 'Device code',
   deviceAuthorizationWaiting: 'Waiting for approval in your browser…',
   authorizationInstructions:
@@ -1496,7 +1496,7 @@ export const en = {
   accountsTitle: 'Subscription accounts',
   accountEmptyTitle: 'No subscription accounts',
   accountEmptyDescription:
-    'Connect Codex, Claude, Antigravity or Grok with OAuth or credential JSON. Manage API keys and endpoints under API channels.',
+    'Connect a subscription with OAuth. Some providers also accept credential JSON. Manage API keys and endpoints under API channels.',
   providerDisabled: 'This provider is temporarily disabled.',
   backToOverview: 'Back to overview',
   appearance: 'Appearance',

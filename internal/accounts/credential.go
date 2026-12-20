@@ -39,7 +39,7 @@ func ValidProvider(provider string) bool {
 }
 
 func SubscriptionProvider(provider string) bool {
-	return provider == "codex" || provider == "claude" || provider == "antigravity" || provider == "xai"
+	return provider == "codex" || provider == "claude" || provider == "antigravity" || provider == "xai" || provider == "copilot"
 }
 
 func ParseCredential(raw []byte) (Credential, error) { return ParseFor("codex", raw) }
@@ -48,7 +48,8 @@ func ParseFor(provider string, raw []byte) (Credential, error) {
 	if provider == "" {
 		provider = "codex"
 	}
-	if !ValidProvider(provider) {
+	// Device-only subscriptions bind the account ID and execution origin at authorization.
+	if !ValidProvider(provider) || provider == "copilot" {
 		return Credential{}, ErrInput
 	}
 	if provider == "openai" {

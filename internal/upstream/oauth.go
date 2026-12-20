@@ -32,7 +32,7 @@ func (c *Client) AuthorizationURLFor(provider, state, challenge string) (string,
 	if provider == "codex" {
 		return c.AuthorizationURL(state, challenge), nil
 	}
-	if !accounts.ValidProvider(provider) || provider == "xai" {
+	if !accounts.ValidProvider(provider) || provider == "xai" || provider == "copilot" {
 		return "", ErrInput
 	}
 	values := url.Values{"state": {state}, "redirect_uri": {RedirectURI(provider)}, "response_type": {"code"}}
@@ -55,6 +55,12 @@ func (c *Client) ExchangeFor(ctx context.Context, provider, code, state, verifie
 	return c.providerTokens(ctx, provider, code, state, verifier, accounts.Credential{Provider: provider})
 }
 func (c *Client) providerTokens(ctx context.Context, provider, code, state, verifier string, old accounts.Credential) (accounts.Credential, error) {
+	if provider == "copilot" {
+		if code != "" || old.RefreshToken == "" {
+			return accounts.Credential{}, ErrInput
+		}
+		return c.copilotToken(ctx, old)
+	}
 	if provider == "xai" {
 		if code != "" {
 			return accounts.Credential{}, ErrInput
